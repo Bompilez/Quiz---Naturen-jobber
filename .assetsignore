@@ -8,3 +8,7 @@
 !/result-leaves.js
 !/assets/
 !/assets/**
+/assets/font/**
+!/assets/font/WEB/
+!/assets/font/WEB/fonts/
+!/assets/font/WEB/fonts/ClashDisplay-Medium.woff2

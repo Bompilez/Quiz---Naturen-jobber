@@ -2,6 +2,8 @@
     const script = document.currentScript;
     const launcherUrl = new URL("./index.html?view=launcher", script.src);
     const quizUrl = new URL("./index.html?view=overlay", script.src);
+    const isSandboxed = window.origin === "null";
+    const quizTargetOrigin = isSandboxed ? "*" : quizUrl.origin;
     const launcher = document.createElement("iframe");
     launcher.title = "Naturen jobber – start quiz";
     launcher.src = launcherUrl.href;
@@ -9,6 +11,7 @@
         display: "block",
         width: "100%",
         height: "380px",
+        maxHeight: "none",
         border: "0",
     });
 
@@ -25,7 +28,7 @@
         padding: "env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)",
         border: "0",
         background: "white",
-        color: "#151e29",
+        color: "#262a35",
         boxSizing: "border-box",
         overflow: "hidden",
     });
@@ -46,7 +49,7 @@
     let overlayLoaded = false;
 
     function focusOverlay() {
-        frame.contentWindow.postMessage({ type: "naturen-jobber:overlay" }, quizUrl.origin);
+        frame.contentWindow.postMessage({ type: "naturen-jobber:overlay" }, quizTargetOrigin);
     }
 
     function openQuiz() {
@@ -63,13 +66,13 @@
     }
 
     launcher.addEventListener("load", () => {
-        launcher.contentWindow.postMessage({ type: "naturen-jobber:ready" }, launcherUrl.origin);
+        launcher.contentWindow.postMessage({ type: "naturen-jobber:ready" }, quizTargetOrigin);
     });
 
     dialog.addEventListener("close", () => {
         page.style.overflow = previousOverflow;
         launcher.focus({ preventScroll: true });
-        launcher.contentWindow.postMessage({ type: "naturen-jobber:focus-launcher" }, launcherUrl.origin);
+        launcher.contentWindow.postMessage({ type: "naturen-jobber:focus-launcher" }, quizTargetOrigin);
     });
 
     frame.addEventListener("load", () => {
@@ -78,7 +81,7 @@
     });
 
     window.addEventListener("message", (event) => {
-        if (event.origin !== quizUrl.origin) return;
+        if (event.origin !== quizUrl.origin && !(isSandboxed && event.origin === "null")) return;
 
         const { type, height } = event.data ?? {};
         if (event.source === launcher.contentWindow) {

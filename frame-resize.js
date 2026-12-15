@@ -8,11 +8,14 @@
     if (isStandalone) return;
 
     window.addEventListener("message", function startResizing(event) {
-        if (event.source !== window.parent || event.origin === "null") return;
+        if (event.source !== window.parent) return;
+        if (event.origin === "null" && window.origin !== "null") return;
+        // I en isolert forhåndsvisning kan begge dokumenter ha en ugjennomsiktig opprinnelse.
+        const hostTargetOrigin = event.origin === "null" ? "*" : event.origin;
         if (isOverlay && event.data?.type === "naturen-jobber:overlay") {
             const backButton = document.querySelector("#quiz-back");
             function closeOverlay() {
-                window.parent.postMessage({ type: "naturen-jobber:close" }, event.origin);
+                window.parent.postMessage({ type: "naturen-jobber:close" }, hostTargetOrigin);
             }
 
             backButton.hidden = false;
@@ -34,12 +37,13 @@
         }
         if (event.data?.type !== "naturen-jobber:ready") return;
         quiz.classList.remove("quiz--viewport", "quiz--overlay");
+        document.documentElement.classList.add("quiz--auto-height");
 
         if (view === "launcher") {
             const launcher = document.querySelector("#start-quiz");
             launcher.setAttribute("aria-haspopup", "dialog");
             launcher.addEventListener("click", () => {
-                window.parent.postMessage({ type: "naturen-jobber:open" }, event.origin);
+                window.parent.postMessage({ type: "naturen-jobber:open" }, hostTargetOrigin);
             });
             window.addEventListener("message", (message) => {
                 if (message.source === window.parent && message.origin === event.origin
@@ -52,7 +56,7 @@
         // Mål selve quizen. Høyden på dokumentet kan følge høyden iframen allerede har.
         function reportHeight() {
             const height = Math.ceil(quiz.getBoundingClientRect().height);
-            window.parent.postMessage({ type: "naturen-jobber:height", height }, event.origin);
+            window.parent.postMessage({ type: "naturen-jobber:height", height }, hostTargetOrigin);
         }
 
         const observer = new ResizeObserver(reportHeight);

@@ -1,11 +1,13 @@
-function createResultLeafAnimation(resultScreen) {
-    const canvas = resultScreen.querySelector(".quiz-result-leaves");
+function createResultLeafAnimation(resultScreen, canvas) {
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     const image = new Image();
+    const atlas = document.createElement("canvas");
     // Utsnittene til bladene følger originalens SVG-viewBox.
     const artworkWidth = 1518.2;
     const artworkHeight = 908.6;
     const loopDuration = 116000 * 6;
+    const swayIntroDuration = 650;
+    let imageReady = false;
     let frame;
     let sizeChanged = true;
 
@@ -21,19 +23,37 @@ function createResultLeafAnimation(resultScreen) {
         };
     });
 
+    function prepareAtlas(pixelRatio) {
+        if (!imageReady) return false;
+
+        const tileHeight = Number.parseFloat(getComputedStyle(canvas).backgroundSize.split(" ")[1]);
+        const height = Math.round(tileHeight * pixelRatio);
+        const width = Math.round(height * artworkWidth / artworkHeight);
+        if (!width || !height) return false;
+        if (atlas.width === width && atlas.height === height) return true;
+
+        const context = atlas.getContext("2d");
+        if (!context) return false;
+        atlas.width = width;
+        atlas.height = height;
+        context.drawImage(image, 0, 0, width, height);
+        return true;
+    }
+
     function update() {
         cancelAnimationFrame(frame);
+        canvas.hidden = resultScreen.hidden;
         canvas.classList.remove("is-animated");
-        canvas.width = 0;
-        if (resultScreen.hidden || reducedMotion.matches) return;
+        if (canvas.width) canvas.width = 0;
+        if (reducedMotion.matches) return;
 
         if (!image.src) image.src = "./assets/Blader-BG-Element.svg";
-        if (!image.naturalWidth) return;
+        // Klargjør bladbildet mens spørsmålene vises.
+        const atlasReady = prepareAtlas(Math.min(devicePixelRatio, 2));
+        if (resultScreen.hidden || !atlasReady) return;
 
         const context = canvas.getContext("2d");
-        const atlas = document.createElement("canvas");
-        const atlasContext = atlas.getContext("2d");
-        if (!context || !atlasContext) return;
+        if (!context) return;
 
         let startedAt;
         let pixelRatio;
@@ -44,12 +64,12 @@ function createResultLeafAnimation(resultScreen) {
             const nextPixelRatio = Math.min(devicePixelRatio, 2);
             if (sizeChanged || pixelRatio !== nextPixelRatio) {
                 pixelRatio = nextPixelRatio;
-                const tileHeight = Number.parseFloat(getComputedStyle(canvas).backgroundSize.split(" ")[1]);
                 canvas.width = Math.round(canvas.clientWidth * pixelRatio);
                 canvas.height = Math.round(canvas.clientHeight * pixelRatio);
-                atlas.height = Math.round(tileHeight * pixelRatio);
-                atlas.width = Math.round(atlas.height * artworkWidth / artworkHeight);
-                if (!canvas.width || !canvas.height || !atlas.height) return;
+                if (!canvas.width || !canvas.height || !prepareAtlas(pixelRatio)) {
+                    frame = requestAnimationFrame(draw);
+                    return;
+                }
 
                 const scaleX = atlas.width / artworkWidth;
                 const scaleY = atlas.height / artworkHeight;
@@ -58,7 +78,6 @@ function createResultLeafAnimation(resultScreen) {
                 const lastTile = Math.ceil((inset + canvas.width) / atlas.width);
                 const tileOffsets = Array.from({ length: lastTile - firstTile },
                     (_, index) => (firstTile + index) * atlas.width - inset);
-                atlasContext.drawImage(image, 0, 0, atlas.width, atlas.height);
                 sprites = leaves.flatMap(leaf => {
                     const sourceX = Math.max(0, Math.floor((leaf.x - 2) * scaleX));
                     const sourceY = Math.max(0, Math.floor((leaf.y - 2) * scaleY));
@@ -78,16 +97,20 @@ function createResultLeafAnimation(resultScreen) {
                 });
 
                 sizeChanged = false;
-                canvas.classList.add("is-animated");
             }
 
+            const firstFrame = startedAt === undefined;
             startedAt ??= now;
-            const progress = ((now - startedAt) % loopDuration) / loopDuration;
+            const elapsed = now - startedAt;
+            const progress = (elapsed % loopDuration) / loopDuration;
+            // Første bilde beholder plasseringen i den statiske bladbakgrunnen.
+            const swayStrength = Math.min(elapsed / swayIntroDuration, 1);
             context.clearRect(0, 0, canvas.width, canvas.height);
             for (const leaf of sprites) {
-                drawLeaf(context, atlas, leaf, progress, pixelRatio, canvas.height);
+                drawLeaf(context, atlas, leaf, progress, pixelRatio, swayStrength, canvas.height);
             }
             context.resetTransform();
+            if (firstFrame) canvas.classList.add("is-animated");
             frame = requestAnimationFrame(draw);
         }
 
@@ -99,15 +122,20 @@ function createResultLeafAnimation(resultScreen) {
     });
     observer.observe(canvas);
     reducedMotion.addEventListener("change", update);
-    image.addEventListener("load", update);
+    image.addEventListener("load", () => {
+        requestAnimationFrame(() => {
+            imageReady = true;
+            update();
+        });
+    });
     return update;
 }
 
-function drawLeaf(context, atlas, leaf, progress, pixelRatio, visibleHeight) {
+function drawLeaf(context, atlas, leaf, progress, pixelRatio, swayStrength, visibleHeight) {
     const phase = progress * leaf.swings * 2 * Math.PI + leaf.phase;
-    const x = leaf.left + Math.sin(phase) * leaf.sway * pixelRatio;
+    const x = leaf.left + Math.sin(phase) * leaf.sway * pixelRatio * swayStrength;
     // La bladet tippe litt etter sidebevegelsen.
-    const angle = Math.sin(phase - Math.PI / 3) * leaf.tilt;
+    const angle = Math.sin(phase - Math.PI / 3) * leaf.tilt * swayStrength;
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
     const halfWidth = leaf.width / 2;

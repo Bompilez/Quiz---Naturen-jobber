@@ -3,6 +3,7 @@ const questions = [
     {
         title: "Trær gir skygge på varme dager. Hvordan kan de også kjøle ned omgivelsene?",
         illustration: "./assets/tre-og-skygge.png",
+        illustrationTone: "peach",
         alt: "En person sitter i skyggen av et tre.",
         answers: [
             "Bladene reflekterer nesten alt sollyset som treffer dem",
@@ -38,14 +39,16 @@ const questions = [
 
 const startScreen = document.querySelector("#start-screen");
 const startButton = document.querySelector("#start-quiz");
-const quizHeader = document.querySelector(".quiz-header");
+const quizPanel = document.querySelector("#quiz-panel");
 const progress = document.querySelector("#quiz-progress");
 const questionScreen = document.querySelector("#question-screen");
 const questionTitle = document.querySelector("#question");
 const form = document.querySelector("#quiz-form");
 const answers = document.querySelector("#answers");
 const answerTexts = answers.querySelectorAll(".quiz-answer-text");
+const answerValues = Array.from(answers.querySelectorAll("input"), input => input.value);
 const illustration = document.querySelector("#illustration");
+const nextIllustration = new Image();
 const card = document.querySelector(".quiz-card");
 const cardFront = card.querySelector(".quiz-card-front");
 const feedback = document.querySelector("#feedback");
@@ -55,12 +58,21 @@ const submitButton = document.querySelector("#submit-answer");
 const nextButton = document.querySelector("#next-question");
 const nextButtonLabel = document.querySelector("#next-question-label");
 const resultScreen = document.querySelector("#result-screen");
-const resultCard = resultScreen.querySelector(".quiz-result-card");
+const resultCopy = resultScreen.querySelector(".quiz-result-copy");
 const resultTitle = document.querySelector("#result-title");
+const resultSummary = document.querySelector("#result-summary");
+const resultMobileScore = document.querySelector("#result-mobile-score");
 const resultMessage = document.querySelector("#result-message");
 const retryButton = document.querySelector("#try-again");
+const reviewButton = document.querySelector("#review-answers");
+const reviewScreen = document.querySelector("#review-screen");
+const reviewTitle = document.querySelector("#review-title");
+const reviewList = document.querySelector("#review-list");
+const reviewItem = document.querySelector("#review-item");
+const backToResultButton = document.querySelector("#back-to-result");
 
 const winScore = 2;
+const selectedAnswers = [];
 let questionIndex = 0;
 let score = 0;
 let stepAnimation;
@@ -70,7 +82,7 @@ progress.setAttribute("aria-valuemax", questions.length);
 const progressSegments = questions.map(() => document.createElement("span"));
 progress.append(...progressSegments);
 
-const updateLeafMotion = createResultLeafAnimation(resultScreen);
+const updateLeafMotion = createResultLeafAnimation(resultScreen, document.querySelector("#result-leaves"));
 const reducedQuizMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const quizView = new URLSearchParams(window.location.search).get("view");
 
@@ -95,7 +107,7 @@ function revealStep(element) {
 
 function startQuiz() {
     startScreen.hidden = true;
-    quizHeader.hidden = false;
+    quizPanel.hidden = false;
     showQuestion();
 }
 
@@ -103,9 +115,19 @@ function showQuestion() {
     const question = questions[questionIndex];
 
     questionTitle.textContent = question.title;
-    illustration.src = question.illustration;
+    const illustrationUrl = new URL(question.illustration, document.baseURI).href;
+    if (illustration.src !== illustrationUrl) {
+        illustration.hidden = true;
+        illustration.src = illustrationUrl;
+    }
     illustration.alt = question.alt;
     card.dataset.illustrationTone = question.illustrationTone ?? "green";
+
+    const upcomingIllustration = questions[questionIndex + 1]?.illustration;
+    if (upcomingIllustration && upcomingIllustration !== question.illustration) {
+        nextIllustration.src = upcomingIllustration;
+    }
+
     answerTexts.forEach((text, index) => {
         text.textContent = question.answers[index];
     });
@@ -128,20 +150,24 @@ function showQuestion() {
     resultScreen.hidden = true;
     updateLeafMotion();
     questionScreen.hidden = false;
-    revealStep(questionScreen);
+    revealStep(questionTitle);
 }
 
 function showResult() {
     const didWin = score >= winScore;
     resultScreen.dataset.result = didWin ? "win" : "try-again";
-    resultTitle.textContent = `Du fikk ${score} av ${questions.length} riktige`;
+    retryButton.hidden = score === questions.length;
+    const scoreText = `${score} av ${questions.length} riktige`;
+    resultSummary.textContent = `Du fikk ${scoreText}${didWin ? " – godt jobbet!" : ""}`;
+    resultMobileScore.textContent = `det ble ${scoreText}.`;
     resultMessage.textContent = didWin
-        ? "Godt jobbet! Nå kjenner du flere av naturens viktige egenskaper."
+        ? "Nå kjenner du flere av naturens viktige egenskaper."
         : "Her er det mer å lære om naturen. Prøv gjerne én gang til!";
     questionScreen.hidden = true;
+    reviewScreen.hidden = true;
     resultScreen.hidden = false;
     updateLeafMotion();
-    revealStep(resultCard);
+    revealStep(resultCopy);
     resultTitle.focus();
 }
 
@@ -151,6 +177,14 @@ startButton.addEventListener("click", () => {
     questionTitle.focus();
 });
 
+illustration.addEventListener("load", () => {
+    if (illustration.currentSrc === illustration.src) illustration.hidden = false;
+});
+
+illustration.addEventListener("error", () => {
+    if (illustration.complete) illustration.hidden = false;
+});
+
 form.addEventListener("submit", (event) => {
     event.preventDefault();
 
@@ -158,6 +192,7 @@ form.addEventListener("submit", (event) => {
     if (!selectedAnswer || answers.disabled) return;
 
     const question = questions[questionIndex];
+    selectedAnswers[questionIndex] = selectedAnswer.value;
     const isCorrect = selectedAnswer.value === question.correctAnswer;
     const result = isCorrect ? "correct" : "wrong";
     if (isCorrect) score += 1;
@@ -194,9 +229,34 @@ nextButton.addEventListener("click", () => {
 retryButton.addEventListener("click", () => {
     score = 0;
     questionIndex = 0;
+    selectedAnswers.length = 0;
     showQuestion();
     questionTitle.focus();
 });
+
+reviewButton.addEventListener("click", () => {
+    const items = questions.map((question, index) => {
+        const item = reviewItem.content.firstElementChild.cloneNode(true);
+        const selected = selectedAnswers[index];
+        const isCorrect = selected === question.correctAnswer;
+        item.dataset.result = isCorrect ? "correct" : "wrong";
+        item.querySelector("h2").textContent = question.title;
+        item.querySelector(".quiz-review-selected").textContent = `Ditt svar: ${question.answers[answerValues.indexOf(selected)]}`;
+        item.querySelector(".quiz-review-correct").textContent = isCorrect
+            ? "Riktig!"
+            : `Riktig svar: ${question.answers[answerValues.indexOf(question.correctAnswer)]}`;
+        item.querySelector(".quiz-review-explanation").textContent = question.explanation;
+        return item;
+    });
+
+    reviewList.replaceChildren(...items);
+    resultScreen.hidden = true;
+    updateLeafMotion();
+    reviewScreen.hidden = false;
+    reviewTitle.focus();
+});
+
+backToResultButton.addEventListener("click", showResult);
 
 if (quizView === "overlay") {
     startQuiz();
