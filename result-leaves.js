@@ -56,8 +56,10 @@ function createResultLeafAnimation(resultScreen, canvas) {
         if (!context) return;
 
         let startedAt;
+        let lastFrameAt;
         let pixelRatio;
         let sprites;
+        const visibleLeaves = [];
         sizeChanged = true;
 
         function draw(now) {
@@ -83,16 +85,22 @@ function createResultLeafAnimation(resultScreen, canvas) {
                     const sourceY = Math.max(0, Math.floor((leaf.y - 2) * scaleY));
                     const sourceRight = Math.min(atlas.width, Math.ceil((leaf.x + leaf.width + 2) * scaleX));
                     const sourceBottom = Math.min(atlas.height, Math.ceil((leaf.y + leaf.height + 2) * scaleY));
+                    const width = sourceRight - sourceX;
+                    const height = sourceBottom - sourceY;
                     return tileOffsets.map(tileOffset => ({
                         ...leaf,
                         sourceX,
                         sourceY,
                         left: sourceX + tileOffset,
-                        width: sourceRight - sourceX,
-                        height: sourceBottom - sourceY,
+                        width,
+                        height,
+                        radius: Math.hypot(width, height) / 2,
+                        fallSpeed: leaf.laps * atlas.height / (loopDuration / 1000),
+                        swayFrequency: leaf.swings * 2 * Math.PI / (loopDuration / 1000),
+                        copies: new Map(),
                     }));
                 }).filter(leaf => {
-                    const reach = leaf.sway * pixelRatio + leaf.height * leaf.tilt / 2;
+                    const reach = leaf.radius + (leaf.sway + 24) * pixelRatio;
                     return leaf.left < canvas.width + reach && leaf.left + leaf.width > -reach;
                 });
 
@@ -102,12 +110,16 @@ function createResultLeafAnimation(resultScreen, canvas) {
             const firstFrame = startedAt === undefined;
             startedAt ??= now;
             const elapsed = now - startedAt;
-            const progress = (elapsed % loopDuration) / loopDuration;
+            const seconds = Math.min((now - (lastFrameAt ?? now)) / 1000, 0.04);
+            lastFrameAt = now;
             // Første bilde beholder plasseringen i den statiske bladbakgrunnen.
             const swayStrength = Math.min(elapsed / swayIntroDuration, 1);
+            placeLeaves(visibleLeaves, sprites, elapsed / 1000, seconds, pixelRatio, swayStrength, atlas.height, canvas.height);
+            if (!firstFrame) separateLeaves(visibleLeaves, swayStrength, pixelRatio);
+
             context.clearRect(0, 0, canvas.width, canvas.height);
-            for (const leaf of sprites) {
-                drawLeaf(context, atlas, leaf, progress, pixelRatio, swayStrength, canvas.height);
+            for (const leaf of visibleLeaves) {
+                drawLeaf(context, atlas, leaf);
             }
             context.resetTransform();
             if (firstFrame) canvas.classList.add("is-animated");
@@ -131,26 +143,93 @@ function createResultLeafAnimation(resultScreen, canvas) {
     return update;
 }
 
-function drawLeaf(context, atlas, leaf, progress, pixelRatio, swayStrength, visibleHeight) {
-    const phase = progress * leaf.swings * 2 * Math.PI + leaf.phase;
-    const x = leaf.left + Math.sin(phase) * leaf.sway * pixelRatio * swayStrength;
-    // La bladet tippe litt etter sidebevegelsen.
-    const angle = Math.sin(phase - Math.PI / 3) * leaf.tilt * swayStrength;
-    const cos = Math.cos(angle);
-    const sin = Math.sin(angle);
-    const halfWidth = leaf.width / 2;
-    const halfHeight = leaf.height / 2;
-    const verticalReach = Math.abs(sin) * halfWidth;
-    const offset = leaf.sourceY + progress * leaf.laps * atlas.height;
-    let y = offset % atlas.height - atlas.height;
+function placeLeaves(visibleLeaves, sprites, elapsed, seconds, pixelRatio, swayStrength, tileHeight, visibleHeight) {
+    visibleLeaves.length = 0;
+    const damping = Math.exp(-5 * seconds);
 
-    // Ta med kopien fra forrige repetisjon mens bladet passerer kanten.
-    for (; y < visibleHeight + verticalReach; y += atlas.height) {
-        if (y + leaf.height + verticalReach <= 0) continue;
-        context.setTransform(cos, sin, -sin, cos, x + halfWidth, y + halfHeight);
-        context.drawImage(atlas, leaf.sourceX, leaf.sourceY, leaf.width, leaf.height,
-            -halfWidth, -halfHeight, leaf.width, leaf.height);
+    for (const sprite of sprites) {
+        const phase = elapsed * sprite.swayFrequency + sprite.phase;
+        const baseX = sprite.left + sprite.width / 2 + Math.sin(phase) * sprite.sway * pixelRatio * swayStrength;
+        const baseY = sprite.sourceY + sprite.height / 2 + elapsed * sprite.fallSpeed;
+        const angle = Math.sin(phase - Math.PI / 3) * sprite.tilt * swayStrength;
+        const reach = sprite.radius + 24 * pixelRatio;
+        const firstCopy = Math.floor((baseY + reach) / tileHeight);
+        const lastCopy = Math.ceil((baseY - visibleHeight - reach) / tileHeight);
+
+        for (const index of sprite.copies.keys()) {
+            if (index > firstCopy || index < lastCopy) sprite.copies.delete(index);
+        }
+
+        for (let index = firstCopy; index >= lastCopy; index -= 1) {
+            let leaf = sprite.copies.get(index);
+            if (!leaf) {
+                leaf = { sprite, offsetX: 0, offsetY: 0, speedX: 0, speedY: 0 };
+                sprite.copies.set(index, leaf);
+            }
+
+            // Demp støtet og la bladet finne tilbake til fallbanen.
+            leaf.speedX = (leaf.speedX - leaf.offsetX * 8 * seconds) * damping;
+            leaf.speedY = (leaf.speedY - leaf.offsetY * 8 * seconds) * damping;
+            leaf.offsetX += leaf.speedX * seconds;
+            leaf.offsetY += leaf.speedY * seconds;
+            leaf.x = baseX + leaf.offsetX;
+            leaf.y = baseY - index * tileHeight + leaf.offsetY;
+            leaf.angle = angle;
+            visibleLeaves.push(leaf);
+        }
     }
+}
+
+function separateLeaves(leaves, strength, pixelRatio) {
+    const maxRadius = leaves.reduce((max, leaf) => Math.max(max, leaf.sprite.radius), 0);
+    for (let pass = 0; pass < 3; pass += 1) {
+        leaves.sort((a, b) => a.x - b.x);
+        for (let index = 0; index < leaves.length; index += 1) {
+            const a = leaves[index];
+            for (let next = index + 1; next < leaves.length; next += 1) {
+                const b = leaves[next];
+                const x = b.x - a.x;
+                if (x > a.sprite.radius + maxRadius) break;
+
+                const y = b.y - a.y;
+                const minimumDistance = a.sprite.radius + b.sprite.radius;
+                const distanceSquared = x * x + y * y;
+                if (distanceSquared >= minimumDistance * minimumDistance) continue;
+
+                const distance = Math.sqrt(distanceSquared);
+                const normalX = distance ? x / distance : 1;
+                const normalY = distance ? y / distance : 0;
+                const correction = Math.min((minimumDistance - distance) / 2, 4 * pixelRatio) * strength;
+                const moveX = normalX * correction;
+                const moveY = normalY * correction;
+                a.x -= moveX;
+                a.y -= moveY;
+                a.offsetX -= moveX;
+                a.offsetY -= moveY;
+                b.x += moveX;
+                b.y += moveY;
+                b.offsetX += moveX;
+                b.offsetY += moveY;
+
+                if (pass !== 0) continue;
+                const speedTowards = (a.speedX - b.speedX) * normalX
+                    + (a.speedY + a.sprite.fallSpeed - b.speedY - b.sprite.fallSpeed) * normalY;
+                const bounce = Math.min(Math.max(0, speedTowards) * 0.6, 18 * pixelRatio) * strength;
+                a.speedX -= normalX * bounce;
+                a.speedY -= normalY * bounce;
+                b.speedX += normalX * bounce;
+                b.speedY += normalY * bounce;
+            }
+        }
+    }
+}
+
+function drawLeaf(context, atlas, leaf) {
+    const { sourceX, sourceY, width, height } = leaf.sprite;
+    const cos = Math.cos(leaf.angle);
+    const sin = Math.sin(leaf.angle);
+    context.setTransform(cos, sin, -sin, cos, leaf.x, leaf.y);
+    context.drawImage(atlas, sourceX, sourceY, width, height, -width / 2, -height / 2, width, height);
 }
 
 // Rammene til de enkelte bladene i originalens SVG-koordinater, uten strek.
