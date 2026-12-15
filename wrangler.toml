@@ -1,6 +1,14 @@
-name = "naturen-jobber-quiz"
+# Deploys target the test site by default.
+name = "naturen-jobber-quiz-test"
 compatibility_date = "2026-05-22"
 workers_dev = true
 
 [assets]
+directory = "."
+
+# Use --env production only for an approved live release.
+[env.production]
+name = "naturen-jobber-quiz"
+
+[env.production.assets]
 directory = "."

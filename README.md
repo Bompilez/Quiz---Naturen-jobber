@@ -2,7 +2,9 @@
 
 Naturen jobber is a responsive quiz designed to be embedded in another website. Visitors can take the quiz directly on the page or open it in a full-screen overlay. The current questions are sample content for testing the quiz flow.
 
-[Try the quiz preview](https://naturen-jobber-quiz.felleseggedosis.workers.dev/)
+[Open the live quiz](https://naturen-jobber-quiz.felleseggedosis.workers.dev/) · [Open the test version](https://naturen-jobber-quiz-test.felleseggedosis.workers.dev/)
+
+Changes can be tried on the test version before an approved update goes live. The existing embed address is the same for every live release.
 
 ## Embed the quiz
 
