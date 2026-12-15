@@ -1,24 +1,53 @@
 (() => {
     const quiz = document.querySelector(".quiz");
     const isStandalone = window.parent === window;
-    const isOverlay = new URLSearchParams(window.location.search).get("view") === "overlay";
+    const view = new URLSearchParams(window.location.search).get("view");
+    const isOverlay = view === "overlay";
     quiz.classList.toggle("quiz--viewport", isStandalone || isOverlay);
     quiz.classList.toggle("quiz--overlay", isOverlay);
     if (isStandalone) return;
 
     window.addEventListener("message", function startResizing(event) {
         if (event.source !== window.parent || event.origin === "null") return;
-        if (event.data?.type === "naturen-jobber:overlay") {
+        if (isOverlay && event.data?.type === "naturen-jobber:overlay") {
+            const backButton = document.querySelector("#quiz-back");
+            function closeOverlay() {
+                window.parent.postMessage({ type: "naturen-jobber:close" }, event.origin);
+            }
+
+            backButton.hidden = false;
+            backButton.focus({ preventScroll: true });
+            backButton.addEventListener("click", closeOverlay);
             window.addEventListener("keydown", (keyEvent) => {
                 if (keyEvent.key !== "Escape" || keyEvent.defaultPrevented) return;
                 keyEvent.preventDefault();
-                window.parent.postMessage({ type: "naturen-jobber:close" }, event.origin);
+                closeOverlay();
+            });
+            window.addEventListener("message", (message) => {
+                if (message.source === window.parent && message.origin === event.origin
+                    && message.data?.type === "naturen-jobber:overlay") {
+                    backButton.focus({ preventScroll: true });
+                }
             });
             window.removeEventListener("message", startResizing);
             return;
         }
         if (event.data?.type !== "naturen-jobber:ready") return;
         quiz.classList.remove("quiz--viewport", "quiz--overlay");
+
+        if (view === "launcher") {
+            const launcher = document.querySelector("#start-quiz");
+            launcher.setAttribute("aria-haspopup", "dialog");
+            launcher.addEventListener("click", () => {
+                window.parent.postMessage({ type: "naturen-jobber:open" }, event.origin);
+            });
+            window.addEventListener("message", (message) => {
+                if (message.source === window.parent && message.origin === event.origin
+                    && message.data?.type === "naturen-jobber:focus-launcher") {
+                    launcher.focus({ preventScroll: true });
+                }
+            });
+        }
 
         // Mål selve quizen. Høyden på dokumentet kan følge høyden iframen allerede har.
         function reportHeight() {

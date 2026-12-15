@@ -14,14 +14,21 @@
 </head>
 <body>
     <main class="quiz">
-        <header class="quiz-header">
+        <section id="start-screen" class="quiz-start" aria-labelledby="start-title">
+            <div class="quiz-start-content">
+                <h1 id="start-title">Naturen jobber</h1>
+                <p>Test hva du kan om trær, skygge og vann.</p>
+                <button id="start-quiz" type="button">Start quiz <span aria-hidden="true">→</span></button>
+            </div>
+        </section>
+
+        <header class="quiz-header" hidden>
+            <button id="quiz-back" class="quiz-back" type="button" aria-label="Tilbake til siden" hidden>Tilbake</button>
             <p class="quiz-name">Naturen jobber</p>
             <div id="quiz-progress" class="quiz-progress" role="progressbar" aria-label="Quizfremdrift"></div>
         </header>
 
         <section id="question-screen" class="quiz-question" aria-labelledby="question" hidden>
-            <h1 id="question" class="quiz-question-title" tabindex="-1"></h1>
-
             <div class="quiz-card">
                 <div class="quiz-card-inner">
                     <div class="quiz-card-front">
@@ -33,6 +40,8 @@
                     </div>
                 </div>
             </div>
+
+            <h1 id="question" class="quiz-question-title" tabindex="-1"></h1>
 
             <form id="quiz-form" class="quiz-question-panel">
                 <fieldset id="answers" class="quiz-answers" aria-label="Svaralternativer">
@@ -61,10 +70,14 @@
         <section id="result-screen" class="quiz-result" aria-labelledby="result-title" hidden>
             <canvas class="quiz-result-leaves" aria-hidden="true"></canvas>
             <div class="quiz-result-card">
-                <p class="quiz-name">Naturen jobber</p>
-                <h1 id="result-title" tabindex="-1"></h1>
-                <p id="result-message"></p>
-                <button id="try-again" type="button">Prøv igjen</button>
+                <div class="quiz-result-copy">
+                    <p class="quiz-name">Naturen jobber</p>
+                    <h1 id="result-title" tabindex="-1"></h1>
+                    <p id="result-message"></p>
+                </div>
+                <div class="quiz-result-actions">
+                    <button id="try-again" type="button">Prøv igjen <span aria-hidden="true">→</span></button>
+                </div>
             </div>
         </section>
     </main>

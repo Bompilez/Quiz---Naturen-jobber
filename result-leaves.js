@@ -2,6 +2,9 @@ function createResultLeafAnimation(resultScreen) {
     const canvas = resultScreen.querySelector(".quiz-result-leaves");
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     const image = new Image();
+    // Utsnittene til bladene følger originalens SVG-viewBox.
+    const artworkWidth = 1518.2;
+    const artworkHeight = 908.6;
     const loopDuration = 116000 * 6;
     let frame;
     let sizeChanged = true;
@@ -45,11 +48,11 @@ function createResultLeafAnimation(resultScreen) {
                 canvas.width = Math.round(canvas.clientWidth * pixelRatio);
                 canvas.height = Math.round(canvas.clientHeight * pixelRatio);
                 atlas.height = Math.round(tileHeight * pixelRatio);
-                atlas.width = Math.round(atlas.height * image.naturalWidth / image.naturalHeight);
+                atlas.width = Math.round(atlas.height * artworkWidth / artworkHeight);
                 if (!canvas.width || !canvas.height || !atlas.height) return;
 
-                const scaleX = atlas.width / 1518.2;
-                const scaleY = atlas.height / 908.6;
+                const scaleX = atlas.width / artworkWidth;
+                const scaleY = atlas.height / artworkHeight;
                 const inset = (atlas.width - canvas.width) / 2;
                 const firstTile = Math.floor(inset / atlas.width);
                 const lastTile = Math.ceil((inset + canvas.width) / atlas.width);
@@ -57,15 +60,17 @@ function createResultLeafAnimation(resultScreen) {
                     (_, index) => (firstTile + index) * atlas.width - inset);
                 atlasContext.drawImage(image, 0, 0, atlas.width, atlas.height);
                 sprites = leaves.flatMap(leaf => {
-                    const sourceX = Math.max(1, Math.floor((leaf.x - 2) * scaleX));
-                    const sourceY = Math.max(1, Math.floor((leaf.y - 2) * scaleY));
+                    const sourceX = Math.max(0, Math.floor((leaf.x - 2) * scaleX));
+                    const sourceY = Math.max(0, Math.floor((leaf.y - 2) * scaleY));
+                    const sourceRight = Math.min(atlas.width, Math.ceil((leaf.x + leaf.width + 2) * scaleX));
+                    const sourceBottom = Math.min(atlas.height, Math.ceil((leaf.y + leaf.height + 2) * scaleY));
                     return tileOffsets.map(tileOffset => ({
                         ...leaf,
                         sourceX,
                         sourceY,
                         left: sourceX + tileOffset,
-                        width: Math.ceil((leaf.x + leaf.width + 2) * scaleX) - sourceX + 1,
-                        height: Math.ceil((leaf.y + leaf.height + 2) * scaleY) - sourceY + 1,
+                        width: sourceRight - sourceX,
+                        height: sourceBottom - sourceY,
                     }));
                 }).filter(leaf => {
                     const reach = leaf.sway * pixelRatio + leaf.height * leaf.tilt / 2;
@@ -101,8 +106,6 @@ function createResultLeafAnimation(resultScreen) {
 function drawLeaf(context, atlas, leaf, progress, pixelRatio, visibleHeight) {
     const phase = progress * leaf.swings * 2 * Math.PI + leaf.phase;
     const x = leaf.left + Math.sin(phase) * leaf.sway * pixelRatio;
-    const left = Math.floor(x);
-    const sourceX = leaf.sourceX - (x - left);
     // La bladet tippe litt etter sidebevegelsen.
     const angle = Math.sin(phase - Math.PI / 3) * leaf.tilt;
     const cos = Math.cos(angle);
@@ -116,11 +119,8 @@ function drawLeaf(context, atlas, leaf, progress, pixelRatio, visibleHeight) {
     // Ta med kopien fra forrige repetisjon mens bladet passerer kanten.
     for (; y < visibleHeight + verticalReach; y += atlas.height) {
         if (y + leaf.height + verticalReach <= 0) continue;
-        const top = Math.floor(y);
-        // Behold pikselbrøkdelen i kilderektangelet for jevn bevegelse ved vanlig zoom.
-        const sourceY = leaf.sourceY - (y - top);
-        context.setTransform(cos, sin, -sin, cos, left + halfWidth, top + halfHeight);
-        context.drawImage(atlas, sourceX, sourceY, leaf.width, leaf.height,
+        context.setTransform(cos, sin, -sin, cos, x + halfWidth, y + halfHeight);
+        context.drawImage(atlas, leaf.sourceX, leaf.sourceY, leaf.width, leaf.height,
             -halfWidth, -halfHeight, leaf.width, leaf.height);
     }
 }

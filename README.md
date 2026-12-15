@@ -1,14 +1,37 @@
-# Quiz - Naturen jobber
+# Quiz – Naturen jobber
 
-Åpne `embed-demo.html` med Live Server og velg **Start quiz**. Quizen åpner over hele den synlige nettsiden. **Tilbake** lukker quizen, og du kan åpne den igjen og fortsette der du var.
+Åpne `index.html` med Live Server for å prøve quizen. Trykk **Start quiz** for å vise første spørsmål.
 
-Når quizen er publisert, kan vertssiden legge dette der quizen skal vises.
+## Bygg inn quizen
+
+Legg inn dette på vertssiden der quizen skal vises.
 
 ```html
-<script src="https://eksempel.no/naturen-jobber/embed-overlay.js"></script>
+<script src="https://naturen-jobber-quiz.felleseggedosis.workers.dev/embed.js"></script>
 ```
 
-Bytt ut eksempeladressen med adressen til den publiserte `embed-overlay.js`. Skriptet legger til en knapp og åpner `index.html` fra samme mappe i en iframe inne i en dialog på vertssiden.
+Skriptet legger inn en iframe med startknappen og tilpasser høyden når innholdet endrer seg.
 
-For visning direkte i en seksjon bruker du `embed.js`. Da måler `frame-resize.js` quizen og sender høyden til vertssiden. Hvis vertssiden bare tillater iframe-kode, kan den bruke `index.html` som `src` og angi høyden i innbyggingen.
+### Åpne quizen over hele siden
 
+Bruk dette skriptet på vertssiden for fullskjermsvisning. **Start quiz** ligger i den innbygde iframen. **Tilbake** lukker quizen, og du kan fortsette der du slapp ved å åpne den igjen.
+
+```html
+<script src="https://naturen-jobber-quiz.felleseggedosis.workers.dev/embed-overlay.js"></script>
+```
+
+### Bygg inn med bare iframe
+
+Hvis vertssiden bare tillater iframe-kode, kan du bruke quizadressen direkte og angi høyden i innbyggingen.
+
+```html
+<iframe
+    src="https://naturen-jobber-quiz.felleseggedosis.workers.dev/"
+    title="Naturen jobber – quiz"
+    style="display: block; width: 100%; height: 740px; border: 0;"
+></iframe>
+```
+
+## Publiser en oppdatering
+
+Kjør `npx wrangler deploy` fra prosjektmappen med tilgang til Eggedosis sin Cloudflare-konto. `wrangler.toml` definerer Worker-navnet, og `.assetsignore` velger hvilke filer som publiseres.

@@ -7,7 +7,7 @@
     frame.title = "Naturen jobber – quiz";
     frame.style.display = "block";
     frame.style.width = "100%";
-    frame.style.height = "740px";
+    frame.style.height = "380px";
     frame.style.border = "0";
 
     // Vertssiden lytter bare til høyder fra denne iframen.

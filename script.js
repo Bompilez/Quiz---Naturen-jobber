@@ -36,6 +36,9 @@ const questions = [
     },
 ];
 
+const startScreen = document.querySelector("#start-screen");
+const startButton = document.querySelector("#start-quiz");
+const quizHeader = document.querySelector(".quiz-header");
 const progress = document.querySelector("#quiz-progress");
 const questionScreen = document.querySelector("#question-screen");
 const questionTitle = document.querySelector("#question");
@@ -69,6 +72,7 @@ progress.append(...progressSegments);
 
 const updateLeafMotion = createResultLeafAnimation(resultScreen);
 const reducedQuizMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const quizView = new URLSearchParams(window.location.search).get("view");
 
 function updateProgress(answeredCount) {
     progress.setAttribute("aria-valuenow", answeredCount);
@@ -87,6 +91,12 @@ function revealStep(element) {
         { opacity: 0.6, transform: "translateY(6px)" },
         { opacity: 1, transform: "translateY(0)" },
     ], { duration: 180, easing: "cubic-bezier(0.2, 0.75, 0.25, 1)" });
+}
+
+function startQuiz() {
+    startScreen.hidden = true;
+    quizHeader.hidden = false;
+    showQuestion();
 }
 
 function showQuestion() {
@@ -135,6 +145,12 @@ function showResult() {
     resultTitle.focus();
 }
 
+startButton.addEventListener("click", () => {
+    if (quizView === "launcher" && window.parent !== window) return;
+    startQuiz();
+    questionTitle.focus();
+});
+
 form.addEventListener("submit", (event) => {
     event.preventDefault();
 
@@ -182,4 +198,6 @@ retryButton.addEventListener("click", () => {
     questionTitle.focus();
 });
 
-showQuestion();
+if (quizView === "overlay") {
+    startQuiz();
+}

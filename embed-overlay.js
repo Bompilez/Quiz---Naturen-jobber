@@ -1,19 +1,15 @@
 (() => {
     const script = document.currentScript;
+    const launcherUrl = new URL("./index.html?view=launcher", script.src);
     const quizUrl = new URL("./index.html?view=overlay", script.src);
-    const launcher = document.createElement("button");
-    launcher.type = "button";
-    launcher.textContent = "Start quiz";
-    launcher.setAttribute("aria-haspopup", "dialog");
+    const launcher = document.createElement("iframe");
+    launcher.title = "Naturen jobber – start quiz";
+    launcher.src = launcherUrl.href;
     Object.assign(launcher.style, {
-        padding: "0.75rem 1.25rem",
+        display: "block",
+        width: "100%",
+        height: "380px",
         border: "0",
-        borderRadius: "0.375rem",
-        background: "#262a35",
-        color: "white",
-        font: "inherit",
-        fontWeight: "700",
-        cursor: "pointer",
     });
 
     const dialog = document.createElement("dialog");
@@ -35,27 +31,6 @@
     });
     dialog.style.height = "100dvh";
 
-    const closeButton = document.createElement("button");
-    closeButton.type = "button";
-    closeButton.textContent = "Tilbake";
-    closeButton.setAttribute("aria-label", "Tilbake til siden");
-    closeButton.autofocus = true;
-    Object.assign(closeButton.style, {
-        position: "absolute",
-        top: "calc(env(safe-area-inset-top) + clamp(1rem, 6.7vw, 1.75rem))",
-        left: "calc(env(safe-area-inset-left) + clamp(1rem, 6.7vw, 1.75rem) + 0.75rem)",
-        zIndex: "1",
-        minWidth: "2.75rem",
-        height: "2.75rem",
-        padding: "0",
-        border: "0",
-        borderRadius: "0.375rem",
-        background: "white",
-        color: "#151e29",
-        font: "600 0.75rem/1 Arial, Helvetica, sans-serif",
-        cursor: "pointer",
-    });
-
     const frame = document.createElement("iframe");
     frame.title = "Naturen jobber – quiz";
     Object.assign(frame.style, {
@@ -66,14 +41,16 @@
         border: "0",
     });
 
-    dialog.append(closeButton);
-    document.body.append(dialog);
-    script.after(launcher);
-
     const page = document.documentElement;
     let previousOverflow;
+    let overlayLoaded = false;
 
-    launcher.addEventListener("click", () => {
+    function focusOverlay() {
+        frame.contentWindow.postMessage({ type: "naturen-jobber:overlay" }, quizUrl.origin);
+    }
+
+    function openQuiz() {
+        if (dialog.open) return;
         if (!frame.isConnected) {
             frame.src = quizUrl.href;
             dialog.append(frame);
@@ -82,20 +59,38 @@
         previousOverflow = page.style.overflow;
         dialog.showModal();
         page.style.overflow = "hidden";
+        if (overlayLoaded) focusOverlay();
+    }
+
+    launcher.addEventListener("load", () => {
+        launcher.contentWindow.postMessage({ type: "naturen-jobber:ready" }, launcherUrl.origin);
     });
 
-    closeButton.addEventListener("click", () => dialog.close());
     dialog.addEventListener("close", () => {
         page.style.overflow = previousOverflow;
         launcher.focus({ preventScroll: true });
+        launcher.contentWindow.postMessage({ type: "naturen-jobber:focus-launcher" }, launcherUrl.origin);
     });
 
     frame.addEventListener("load", () => {
-        frame.contentWindow.postMessage({ type: "naturen-jobber:overlay" }, quizUrl.origin);
+        overlayLoaded = true;
+        if (dialog.open) focusOverlay();
     });
 
     window.addEventListener("message", (event) => {
-        if (!dialog.open || event.source !== frame.contentWindow || event.origin !== quizUrl.origin) return;
-        if (event.data?.type === "naturen-jobber:close") dialog.close();
+        if (event.origin !== quizUrl.origin) return;
+
+        const { type, height } = event.data ?? {};
+        if (event.source === launcher.contentWindow) {
+            if (type === "naturen-jobber:open") openQuiz();
+            if (type === "naturen-jobber:height" && Number.isSafeInteger(height) && height > 0) {
+                launcher.style.height = `${height}px`;
+            }
+        } else if (event.source === frame.contentWindow && type === "naturen-jobber:close" && dialog.open) {
+            dialog.close();
+        }
     });
+
+    document.body.append(dialog);
+    script.after(launcher);
 })();
