@@ -1,4 +1,4 @@
-function createResultLeafAnimation(resultScreen, canvas) {
+function createResultLeafAnimation(canvas) {
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     const image = new Image();
     const atlas = document.createElement("canvas");
@@ -42,7 +42,6 @@ function createResultLeafAnimation(resultScreen, canvas) {
 
     function update() {
         cancelAnimationFrame(frame);
-        canvas.hidden = resultScreen.hidden;
         canvas.classList.remove("is-animated");
         if (canvas.width) canvas.width = 0;
         if (reducedMotion.matches) return;
@@ -50,7 +49,7 @@ function createResultLeafAnimation(resultScreen, canvas) {
         if (!image.src) image.src = "./assets/Blader-BG-Element.svg";
         // Klargjør bladbildet mens spørsmålene vises.
         const atlasReady = prepareAtlas(Math.min(devicePixelRatio, 2));
-        if (resultScreen.hidden || !atlasReady) return;
+        if (canvas.hidden || !atlasReady) return;
 
         const context = canvas.getContext("2d");
         if (!context) return;
@@ -65,45 +64,20 @@ function createResultLeafAnimation(resultScreen, canvas) {
         function draw(now) {
             const nextPixelRatio = Math.min(devicePixelRatio, 2);
             if (sizeChanged || pixelRatio !== nextPixelRatio) {
-                pixelRatio = nextPixelRatio;
-                canvas.width = Math.round(canvas.clientWidth * pixelRatio);
-                canvas.height = Math.round(canvas.clientHeight * pixelRatio);
-                if (!canvas.width || !canvas.height || !prepareAtlas(pixelRatio)) {
+                const width = Math.round(canvas.clientWidth * nextPixelRatio);
+                const height = Math.round(canvas.clientHeight * nextPixelRatio);
+                const previousTileHeight = atlas.height;
+                if (!width || !height || !prepareAtlas(nextPixelRatio)) {
                     frame = requestAnimationFrame(draw);
                     return;
                 }
 
-                const scaleX = atlas.width / artworkWidth;
-                const scaleY = atlas.height / artworkHeight;
-                const inset = (atlas.width - canvas.width) / 2;
-                const firstTile = Math.floor(inset / atlas.width);
-                const lastTile = Math.ceil((inset + canvas.width) / atlas.width);
-                const tileOffsets = Array.from({ length: lastTile - firstTile },
-                    (_, index) => (firstTile + index) * atlas.width - inset);
-                sprites = leaves.flatMap(leaf => {
-                    const sourceX = Math.max(0, Math.floor((leaf.x - 2) * scaleX));
-                    const sourceY = Math.max(0, Math.floor((leaf.y - 2) * scaleY));
-                    const sourceRight = Math.min(atlas.width, Math.ceil((leaf.x + leaf.width + 2) * scaleX));
-                    const sourceBottom = Math.min(atlas.height, Math.ceil((leaf.y + leaf.height + 2) * scaleY));
-                    const width = sourceRight - sourceX;
-                    const height = sourceBottom - sourceY;
-                    return tileOffsets.map(tileOffset => ({
-                        ...leaf,
-                        sourceX,
-                        sourceY,
-                        left: sourceX + tileOffset,
-                        width,
-                        height,
-                        radius: Math.hypot(width, height) / 2,
-                        fallSpeed: leaf.laps * atlas.height / (loopDuration / 1000),
-                        swayFrequency: leaf.swings * 2 * Math.PI / (loopDuration / 1000),
-                        copies: new Map(),
-                    }));
-                }).filter(leaf => {
-                    const reach = leaf.radius + (leaf.sway + 24) * pixelRatio;
-                    return leaf.left < canvas.width + reach && leaf.left + leaf.width > -reach;
-                });
-
+                if (!sprites || canvas.width !== width || pixelRatio !== nextPixelRatio || atlas.height !== previousTileHeight) {
+                    sprites = createSprites(width, nextPixelRatio);
+                }
+                if (canvas.width !== width) canvas.width = width;
+                if (canvas.height !== height) canvas.height = height;
+                pixelRatio = nextPixelRatio;
                 sizeChanged = false;
             }
 
@@ -127,6 +101,39 @@ function createResultLeafAnimation(resultScreen, canvas) {
         }
 
         frame = requestAnimationFrame(draw);
+    }
+
+    function createSprites(canvasWidth, pixelRatio) {
+        const scaleX = atlas.width / artworkWidth;
+        const scaleY = atlas.height / artworkHeight;
+        const inset = (atlas.width - canvasWidth) / 2;
+        const firstTile = Math.floor(inset / atlas.width);
+        const lastTile = Math.ceil((inset + canvasWidth) / atlas.width);
+        const tileOffsets = Array.from({ length: lastTile - firstTile },
+            (_, index) => (firstTile + index) * atlas.width - inset);
+        return leaves.flatMap(leaf => {
+            const sourceX = Math.max(0, Math.floor((leaf.x - 2) * scaleX));
+            const sourceY = Math.max(0, Math.floor((leaf.y - 2) * scaleY));
+            const sourceRight = Math.min(atlas.width, Math.ceil((leaf.x + leaf.width + 2) * scaleX));
+            const sourceBottom = Math.min(atlas.height, Math.ceil((leaf.y + leaf.height + 2) * scaleY));
+            const width = sourceRight - sourceX;
+            const height = sourceBottom - sourceY;
+            return tileOffsets.map(tileOffset => ({
+                ...leaf,
+                sourceX,
+                sourceY,
+                left: sourceX + tileOffset,
+                width,
+                height,
+                radius: Math.hypot(width, height) / 2,
+                fallSpeed: leaf.laps * atlas.height / (loopDuration / 1000),
+                swayFrequency: leaf.swings * 2 * Math.PI / (loopDuration / 1000),
+                copies: new Map(),
+            }));
+        }).filter(leaf => {
+            const reach = leaf.radius + (leaf.sway + 24) * pixelRatio;
+            return leaf.left < canvasWidth + reach && leaf.left + leaf.width > -reach;
+        });
     }
 
     const observer = new ResizeObserver(() => {

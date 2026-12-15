@@ -57,6 +57,7 @@ const feedbackExplanation = document.querySelector("#feedback-explanation");
 const submitButton = document.querySelector("#submit-answer");
 const nextButton = document.querySelector("#next-question");
 const nextButtonLabel = document.querySelector("#next-question-label");
+const resultLeaves = document.querySelector("#result-leaves");
 const resultScreen = document.querySelector("#result-screen");
 const resultCopy = resultScreen.querySelector(".quiz-result-copy");
 const resultTitle = document.querySelector("#result-title");
@@ -82,7 +83,7 @@ progress.setAttribute("aria-valuemax", questions.length);
 const progressSegments = questions.map(() => document.createElement("span"));
 progress.append(...progressSegments);
 
-const updateLeafMotion = createResultLeafAnimation(resultScreen, document.querySelector("#result-leaves"));
+const updateLeafMotion = createResultLeafAnimation(resultLeaves);
 const reducedQuizMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const quizView = new URLSearchParams(window.location.search).get("view");
 
@@ -148,6 +149,7 @@ function showQuestion() {
     updateProgress(questionIndex);
 
     resultScreen.hidden = true;
+    resultLeaves.hidden = true;
     updateLeafMotion();
     questionScreen.hidden = false;
     revealStep(questionTitle);
@@ -166,7 +168,10 @@ function showResult() {
     questionScreen.hidden = true;
     reviewScreen.hidden = true;
     resultScreen.hidden = false;
-    updateLeafMotion();
+    if (resultLeaves.hidden) {
+        resultLeaves.hidden = false;
+        updateLeafMotion();
+    }
     revealStep(resultCopy);
     resultTitle.focus();
 }
@@ -251,7 +256,6 @@ reviewButton.addEventListener("click", () => {
 
     reviewList.replaceChildren(...items);
     resultScreen.hidden = true;
-    updateLeafMotion();
     reviewScreen.hidden = false;
     reviewTitle.focus();
 });
