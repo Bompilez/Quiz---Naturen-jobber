@@ -1,28 +1,30 @@
-# Quiz – Naturen jobber
+# Naturen jobber Quiz
 
-Åpne `index.html` med Live Server for å prøve quizen. Trykk **Start quiz** for å vise første spørsmål.
+Naturen jobber is a responsive quiz designed to be embedded in another website. Visitors can take the quiz directly on the page or open it in a full-screen overlay. The current questions are sample content for testing the quiz flow.
 
-## Bygg inn quizen
+[Try the quiz preview](https://naturen-jobber-quiz.felleseggedosis.workers.dev/)
 
-Legg inn dette på vertssiden der quizen skal vises.
+## Embed the quiz
 
-```html
-<script src="https://naturen-jobber-quiz.felleseggedosis.workers.dev/embed.js"></script>
-```
+### Full-screen overlay
 
-Skriptet legger inn en iframe med startknappen og tilpasser høyden når innholdet endrer seg.
-
-### Åpne quizen over hele siden
-
-Bruk dette skriptet på vertssiden for fullskjermsvisning. **Start quiz** ligger i den innbygde iframen. **Tilbake** lukker quizen, og du kan fortsette der du slapp ved å åpne den igjen.
+Place this code where the start banner should appear. Visitors can open the quiz, return to the page and pick up where they left off.
 
 ```html
 <script src="https://naturen-jobber-quiz.felleseggedosis.workers.dev/embed-overlay.js"></script>
 ```
 
-### Bygg inn med bare iframe
+### In-page quiz
 
-Hvis vertssiden bare tillater iframe-kode, kan du bruke quizadressen direkte og angi høyden i innbyggingen.
+Use this code to display the quiz within a section of the page. The embed adjusts its height as visitors move through the quiz.
+
+```html
+<script src="https://naturen-jobber-quiz.felleseggedosis.workers.dev/embed.js"></script>
+```
+
+### Plain iframe
+
+If the website accepts iframe code only, use this version and adjust the height to fit the page.
 
 ```html
 <iframe
@@ -31,7 +33,3 @@ Hvis vertssiden bare tillater iframe-kode, kan du bruke quizadressen direkte og 
     style="display: block; width: 100%; height: 740px; border: 0;"
 ></iframe>
 ```
-
-## Publiser en oppdatering
-
-Kjør `npx wrangler deploy` fra prosjektmappen med tilgang til Eggedosis sin Cloudflare-konto. `wrangler.toml` definerer Worker-navnet, og `.assetsignore` velger hvilke filer som publiseres.
