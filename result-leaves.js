@@ -193,13 +193,17 @@ function separateLeaves(leaves, strength, pixelRatio) {
 
                 const y = b.y - a.y;
                 const minimumDistance = a.sprite.radius + b.sprite.radius;
+                const minimumDistanceSquared = minimumDistance * minimumDistance;
                 const distanceSquared = x * x + y * y;
-                if (distanceSquared >= minimumDistance * minimumDistance) continue;
+                if (distanceSquared >= minimumDistanceSquared) continue;
 
-                const distance = Math.sqrt(distanceSquared);
+                // Blader som kommer inn øverst, skyves bare sidelengs i innflygingen.
+                const nearTop = Math.min(a.y - a.sprite.radius, b.y - b.sprite.radius) < 12 * pixelRatio;
+                const distance = nearTop ? Math.abs(x) : Math.sqrt(distanceSquared);
+                const targetDistance = nearTop ? Math.sqrt(minimumDistanceSquared - y * y) : minimumDistance;
                 const normalX = distance ? x / distance : 1;
-                const normalY = distance ? y / distance : 0;
-                const correction = Math.min((minimumDistance - distance) / 2, 4 * pixelRatio) * strength;
+                const normalY = nearTop || !distance ? 0 : y / distance;
+                const correction = Math.min((targetDistance - distance) / 2, (nearTop ? 2 : 4) * pixelRatio) * strength;
                 const moveX = normalX * correction;
                 const moveY = normalY * correction;
                 a.x -= moveX;
