@@ -11,7 +11,7 @@
     --color-white: #ffffff;
     --color-charcoal: #262a35;
     --color-gray: #a8aaae;
-    --color-gray-tint: #e9eaeb; /* 10 % av #262a35 blandet med hvitt. */
+    --color-gray-tint: #e9eaeb;
     --color-light-green: #c8ffc3;
     --color-pink: #e333b4;
     --color-bright-yellow: #f5ff6e;
@@ -308,7 +308,6 @@ html.quiz--auto-height:has(.quiz-start:not([hidden])) {
 }
 
 .quiz-card[data-illustration-tone="yellow"] .quiz-card-front {
-    /* Denne bakgrunnen matcher fargen i selve illustrasjonen. */
     background: #fcffd1;
 }
 
