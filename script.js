@@ -45,6 +45,20 @@ const questions = [
         correctAnswer: "a",
         explanation: "Tett asfalt slipper lite vann ned i bakken. Derfor renner mer regnvann på overflaten, og mer vann kan ende opp i avløpet.",
     },
+    {
+        title: "Hvordan kan furu bidra til å fange opp forurensningspartikler fra lufta også om vinteren?",
+        illustration: "./assets/furu.png",
+        animation: "./assets/animation/Furu.json",
+        illustrationTone: "pine",
+        alt: "En grønn furu omgitt av bare trær og små partikler.",
+        answers: [
+            "Den tar opp partikler gjennom røttene når temperaturen synker",
+            "Den beholder nålene som partiklene kan feste seg på gjennom vinteren",
+            "Den danner nye nåler gjennom vinteren som erstatter de forurensede",
+        ],
+        correctAnswer: "b",
+        explanation: "Furu beholder nålene om vinteren. Forurensningspartikler fra lufta kan derfor feste seg på nålene også da.",
+    },
 ];
 
 const startScreen = document.querySelector("#start-screen");
