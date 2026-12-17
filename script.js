@@ -59,6 +59,20 @@ const questions = [
         correctAnswer: "b",
         explanation: "Furu beholder nålene om vinteren. Forurensningspartikler fra lufta kan derfor feste seg på nålene også da.",
     },
+    {
+        title: "Du vil bruke et tre som naturlig aircondition for et bygg. Hvilken plassering bidrar mest direkte til å redusere solvarmen som slipper inn gjennom vinduene?",
+        illustration: "./assets/tre-og-bygg.png",
+        animation: "./assets/animation/Trær skygge 2 (5).json",
+        illustrationTone: "blue",
+        alt: "Et tre kaster skygge på et bygg med flere vinduer.",
+        answers: [
+            "At treet står i full sol, slik at fordampingen fra bladene blir størst mulig",
+            "At trekronen skygger for solutsatte vinduer når det er varmest på dagen",
+            "At treet står på skyggesiden av bygget, slik at lufta rundt det holder seg kjølig",
+        ],
+        correctAnswer: "b",
+        explanation: "Når trekronen skygger for solutsatte vinduer, slipper mindre solvarme inn. Det kan redusere behovet for kjøling på varme dager.",
+    },
 ];
 
 const startScreen = document.querySelector("#start-screen");

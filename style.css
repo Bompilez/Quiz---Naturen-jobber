@@ -329,6 +329,10 @@ html.quiz--auto-height:has(.quiz-start:not([hidden])) {
     background: #ffe6d5;
 }
 
+.quiz-card[data-illustration-tone="blue"] .quiz-card-front {
+    background: #daedff;
+}
+
 .quiz-card[data-illustration-tone="asphalt"] .quiz-card-front {
     background: #ffdf5f;
 }
