@@ -16,7 +16,7 @@ const questions = [
     {
         title: "Hvor stort kan vannopptaket til en stor bjørk bli på en varm dag med god tilgang på vann?",
         illustration: "./assets/bjork-og-vann.png",
-        animateIllustration: true,
+        animation: "./assets/animation/Trær og vann.json",
         illustrationTone: "yellow",
         alt: "En bjørk med vann tegnet i stammen og bakken.",
         answers: [
@@ -28,14 +28,18 @@ const questions = [
         explanation: "En stor bjørk i fuktig jord kan ta opp omtrent 500 liter vann på en varm dag. Mye av vannet går videre ut gjennom bladene som vanndamp. Mengden varierer med treets størrelse, været og tilgangen på vann.",
     },
     {
-        title: "Hvilken del av treet tar opp vann fra bakken?",
-        illustration: "./assets/bjork-og-vann.png",
-        animateIllustration: true,
-        illustrationTone: "yellow",
-        alt: "En bjørk med vann tegnet i stammen og bakken.",
-        answers: ["Røttene", "Bladene", "Barken"],
+        title: "Et grøntområde dekkes av tett asfalt. Hva vil vanligvis skje med regnvannet?",
+        illustration: "./assets/asfalt.png",
+        animation: "./assets/animation/Asfalt.json",
+        illustrationTone: "pink",
+        alt: "En veivals kjører over en flate foran et grøntområde.",
+        answers: [
+            "Mer vann renner på overflaten og kan øke belastningen på avløpet",
+            "Mer vann fordamper fra overflaten og kan redusere belastningen på avløpet",
+            "Like mye vann trekker ned i bakken, men fordeles over et større område",
+        ],
         correctAnswer: "a",
-        explanation: "Røttene tar opp vann fra jorda. Vannet fraktes videre opp gjennom stammen og ut til bladene.",
+        explanation: "Tett asfalt slipper lite vann ned i bakken. Derfor renner mer regnvann på overflaten, og mer vann kan ende opp i avløpet.",
     },
 ];
 
@@ -77,11 +81,11 @@ const backToResultButton = document.querySelector("#back-to-result");
 
 const winScore = 2;
 const selectedAnswers = [];
+const illustrationAnimations = new Map();
 let questionIndex = 0;
 let score = 0;
 let stepAnimation;
-let treeAnimation;
-let treeAnimationReady = false;
+let activeIllustrationAnimation;
 
 progress.setAttribute("aria-valuemin", "0");
 progress.setAttribute("aria-valuemax", questions.length);
@@ -117,37 +121,51 @@ function startQuiz() {
     showQuestion();
 }
 
-function prepareTreeAnimation() {
-    if (treeAnimation || reducedQuizMotion.matches || !window.lottie) return;
+function prepareIllustrationAnimation(path) {
+    if (!path || reducedQuizMotion.matches || !window.lottie) return;
 
-    treeAnimation = window.lottie.loadAnimation({
-        container: illustrationAnimation,
+    const cachedAnimation = illustrationAnimations.get(path);
+    if (cachedAnimation) return cachedAnimation;
+
+    const container = document.createElement("div");
+    const player = window.lottie.loadAnimation({
+        container,
         renderer: "svg",
-        path: "./assets/animation/Trær og vann.json",
+        path,
         loop: true,
         autoplay: false,
     });
-    treeAnimation.addEventListener("DOMLoaded", () => {
-        treeAnimationReady = true;
+    const animation = { container, player, ready: false };
+    illustrationAnimations.set(path, animation);
+    player.addEventListener("DOMLoaded", () => {
+        animation.ready = true;
         syncIllustrationMotion();
     });
-    treeAnimation.addEventListener("error", () => {
-        treeAnimationReady = false;
+    player.addEventListener("error", () => {
+        animation.ready = false;
         syncIllustrationMotion();
     });
+    return animation;
 }
 
 function syncIllustrationMotion() {
     const question = questions[questionIndex];
-    if (question.animateIllustration) prepareTreeAnimation();
+    const animation = questionScreen.hidden ? undefined : prepareIllustrationAnimation(question.animation);
+    const visibleAnimation = animation?.ready ? animation : undefined;
 
-    const showAnimation = !questionScreen.hidden && question.animateIllustration
-        && treeAnimationReady && !reducedQuizMotion.matches;
-    illustrationAnimation.hidden = !showAnimation;
-    illustration.hidden = showAnimation || !illustration.complete;
+    if (activeIllustrationAnimation !== visibleAnimation) {
+        activeIllustrationAnimation?.player.pause();
+        if (visibleAnimation) illustrationAnimation.replaceChildren(visibleAnimation.container);
+        else illustrationAnimation.replaceChildren();
+        activeIllustrationAnimation = visibleAnimation;
+    }
 
-    if (showAnimation && !cardFront.inert) treeAnimation.play();
-    else treeAnimation?.pause();
+    illustrationAnimation.hidden = !visibleAnimation;
+    illustration.hidden = Boolean(visibleAnimation) || !illustration.complete;
+
+    if (!visibleAnimation) return;
+    if (cardFront.inert) visibleAnimation.player.pause();
+    else visibleAnimation.player.play();
 }
 
 function showQuestion() {
@@ -167,7 +185,7 @@ function showQuestion() {
     if (upcomingQuestion && upcomingQuestion.illustration !== question.illustration) {
         nextIllustration.src = upcomingQuestion.illustration;
     }
-    if (upcomingQuestion?.animateIllustration) prepareTreeAnimation();
+    prepareIllustrationAnimation(upcomingQuestion?.animation);
 
     answerTexts.forEach((text, index) => {
         text.textContent = question.answers[index];

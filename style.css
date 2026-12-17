@@ -315,6 +315,10 @@ html.quiz--auto-height:has(.quiz-start:not([hidden])) {
     background: #ffe5d3;
 }
 
+.quiz-card[data-illustration-tone="pink"] .quiz-card-front {
+    background: #ffe3f1;
+}
+
 .quiz-card-front img,
 #illustration-animation {
     position: absolute;
@@ -331,6 +335,10 @@ html.quiz--auto-height:has(.quiz-start:not([hidden])) {
 
 #illustration-animation {
     overflow: hidden;
+}
+
+#illustration-animation > div {
+    height: 100%;
 }
 
 .quiz-feedback {
