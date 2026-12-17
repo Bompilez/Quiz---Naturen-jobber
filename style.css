@@ -139,6 +139,16 @@ html.quiz--auto-height:has(.quiz-start:not([hidden])) {
     block-size: auto;
 }
 
+#preview-animation {
+    position: relative;
+    aspect-ratio: 4 / 3;
+}
+
+#preview-animation > div {
+    position: absolute;
+    inset: 0;
+}
+
 .quiz-start-preview figcaption {
     padding: 0.625rem 0.25rem 0.25rem;
     font-size: clamp(0.875rem, 1.35vw, 1.25rem);

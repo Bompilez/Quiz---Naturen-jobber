@@ -1,3 +1,5 @@
+const treeAndWaterAnimation = "./assets/animation/Trær og vann.json";
+
 // Spørsmål, svaralternativer og fasit står samlet her.
 const questions = [
     {
@@ -16,7 +18,7 @@ const questions = [
     {
         title: "Hvor stort kan vannopptaket til en stor bjørk bli på en varm dag med god tilgang på vann?",
         illustration: "./assets/bjork-og-vann.png",
-        animation: "./assets/animation/Trær og vann.json",
+        animation: treeAndWaterAnimation,
         illustrationTone: "yellow",
         alt: "En bjørk med vann tegnet i stammen og bakken.",
         answers: [
@@ -46,6 +48,8 @@ const questions = [
 
 const startScreen = document.querySelector("#start-screen");
 const startButton = document.querySelector("#start-quiz");
+const previewIllustration = document.querySelector("#preview-illustration");
+const previewAnimation = document.querySelector("#preview-animation");
 const quizPanel = document.querySelector("#quiz-panel");
 const progress = document.querySelector("#quiz-progress");
 const questionScreen = document.querySelector("#question-screen");
@@ -118,6 +122,7 @@ function revealStep(element) {
 
 function startQuiz() {
     startScreen.hidden = true;
+    syncPreviewMotion();
     quizPanel.hidden = false;
     showQuestion();
 }
@@ -144,13 +149,38 @@ function prepareIllustrationAnimation(question) {
     illustrationAnimations.set(path, animation);
     player.addEventListener("DOMLoaded", () => {
         animation.ready = true;
+        syncPreviewMotion();
         syncIllustrationMotion();
     });
     player.addEventListener("error", () => {
         animation.ready = false;
+        syncPreviewMotion();
         syncIllustrationMotion();
     });
     return animation;
+}
+
+function syncPreviewMotion() {
+    const animation = startScreen.hidden
+        ? undefined
+        : prepareIllustrationAnimation({ animation: treeAndWaterAnimation });
+
+    if (animation?.ready) {
+        if (animation.container.parentElement !== previewAnimation) {
+            previewAnimation.replaceChildren(animation.container);
+        }
+        previewAnimation.hidden = false;
+        previewIllustration.hidden = true;
+        animation.player.play();
+    } else {
+        const previousAnimation = illustrationAnimations.get(treeAndWaterAnimation);
+        if (previousAnimation?.container.parentElement === previewAnimation) {
+            previousAnimation.player.pause();
+            previewAnimation.replaceChildren();
+        }
+        previewAnimation.hidden = true;
+        previewIllustration.hidden = false;
+    }
 }
 
 function syncIllustrationMotion() {
@@ -257,6 +287,7 @@ illustration.addEventListener("error", () => {
 });
 
 reducedQuizMotion.addEventListener("change", syncIllustrationMotion);
+reducedQuizMotion.addEventListener("change", syncPreviewMotion);
 
 form.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -333,4 +364,6 @@ backToResultButton.addEventListener("click", showResult);
 
 if (quizView === "overlay") {
     startQuiz();
+} else {
+    syncPreviewMotion();
 }
