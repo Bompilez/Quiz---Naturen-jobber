@@ -16,6 +16,7 @@ const questions = [
     {
         title: "Hvor stort kan vannopptaket til en stor bjørk bli på en varm dag med god tilgang på vann?",
         illustration: "./assets/bjork-og-vann.png",
+        animateIllustration: true,
         illustrationTone: "yellow",
         alt: "En bjørk med vann tegnet i stammen og bakken.",
         answers: [
@@ -29,6 +30,7 @@ const questions = [
     {
         title: "Hvilken del av treet tar opp vann fra bakken?",
         illustration: "./assets/bjork-og-vann.png",
+        animateIllustration: true,
         illustrationTone: "yellow",
         alt: "En bjørk med vann tegnet i stammen og bakken.",
         answers: ["Røttene", "Bladene", "Barken"],
@@ -48,6 +50,7 @@ const answers = document.querySelector("#answers");
 const answerTexts = answers.querySelectorAll(".quiz-answer-text");
 const answerValues = Array.from(answers.querySelectorAll("input"), input => input.value);
 const illustration = document.querySelector("#illustration");
+const illustrationAnimation = document.querySelector("#illustration-animation");
 const nextIllustration = new Image();
 const card = document.querySelector(".quiz-card");
 const cardFront = card.querySelector(".quiz-card-front");
@@ -77,6 +80,8 @@ const selectedAnswers = [];
 let questionIndex = 0;
 let score = 0;
 let stepAnimation;
+let treeAnimation;
+let treeAnimationReady = false;
 
 progress.setAttribute("aria-valuemin", "0");
 progress.setAttribute("aria-valuemax", questions.length);
@@ -112,6 +117,39 @@ function startQuiz() {
     showQuestion();
 }
 
+function prepareTreeAnimation() {
+    if (treeAnimation || reducedQuizMotion.matches || !window.lottie) return;
+
+    treeAnimation = window.lottie.loadAnimation({
+        container: illustrationAnimation,
+        renderer: "svg",
+        path: "./assets/animation/Trær og vann.json",
+        loop: true,
+        autoplay: false,
+    });
+    treeAnimation.addEventListener("DOMLoaded", () => {
+        treeAnimationReady = true;
+        syncIllustrationMotion();
+    });
+    treeAnimation.addEventListener("error", () => {
+        treeAnimationReady = false;
+        syncIllustrationMotion();
+    });
+}
+
+function syncIllustrationMotion() {
+    const question = questions[questionIndex];
+    if (question.animateIllustration) prepareTreeAnimation();
+
+    const showAnimation = !questionScreen.hidden && question.animateIllustration
+        && treeAnimationReady && !reducedQuizMotion.matches;
+    illustrationAnimation.hidden = !showAnimation;
+    illustration.hidden = showAnimation || !illustration.complete;
+
+    if (showAnimation && !cardFront.inert) treeAnimation.play();
+    else treeAnimation?.pause();
+}
+
 function showQuestion() {
     const question = questions[questionIndex];
 
@@ -122,12 +160,14 @@ function showQuestion() {
         illustration.src = illustrationUrl;
     }
     illustration.alt = question.alt;
+    illustrationAnimation.setAttribute("aria-label", question.alt);
     card.dataset.illustrationTone = question.illustrationTone ?? "green";
 
-    const upcomingIllustration = questions[questionIndex + 1]?.illustration;
-    if (upcomingIllustration && upcomingIllustration !== question.illustration) {
-        nextIllustration.src = upcomingIllustration;
+    const upcomingQuestion = questions[questionIndex + 1];
+    if (upcomingQuestion && upcomingQuestion.illustration !== question.illustration) {
+        nextIllustration.src = upcomingQuestion.illustration;
     }
+    if (upcomingQuestion?.animateIllustration) prepareTreeAnimation();
 
     answerTexts.forEach((text, index) => {
         text.textContent = question.answers[index];
@@ -152,6 +192,7 @@ function showQuestion() {
     resultLeaves.hidden = true;
     updateLeafMotion();
     questionScreen.hidden = false;
+    syncIllustrationMotion();
     revealStep(questionTitle);
 }
 
@@ -166,6 +207,7 @@ function showResult() {
         ? "Nå kjenner du flere av naturens viktige egenskaper."
         : "Her er det mer å lære om naturen. Prøv gjerne én gang til!";
     questionScreen.hidden = true;
+    syncIllustrationMotion();
     reviewScreen.hidden = true;
     resultScreen.hidden = false;
     if (resultLeaves.hidden) {
@@ -183,12 +225,14 @@ startButton.addEventListener("click", () => {
 });
 
 illustration.addEventListener("load", () => {
-    if (illustration.currentSrc === illustration.src) illustration.hidden = false;
+    if (illustration.currentSrc === illustration.src) syncIllustrationMotion();
 });
 
 illustration.addEventListener("error", () => {
-    if (illustration.complete) illustration.hidden = false;
+    if (illustration.complete) syncIllustrationMotion();
 });
+
+reducedQuizMotion.addEventListener("change", syncIllustrationMotion);
 
 form.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -211,6 +255,7 @@ form.addEventListener("submit", (event) => {
 
     card.classList.add("is-flipped");
     cardFront.inert = true;
+    syncIllustrationMotion();
     feedback.inert = false;
     answers.disabled = true;
     submitButton.hidden = true;

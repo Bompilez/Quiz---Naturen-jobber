@@ -315,14 +315,22 @@ html.quiz--auto-height:has(.quiz-start:not([hidden])) {
     background: #ffe5d3;
 }
 
-.quiz-card-front img {
+.quiz-card-front img,
+#illustration-animation {
     position: absolute;
     inset: 0;
     display: block;
     width: 100%;
     height: 100%;
     border-radius: inherit;
+}
+
+.quiz-card-front img {
     object-fit: contain;
+}
+
+#illustration-animation {
+    overflow: hidden;
 }
 
 .quiz-feedback {
