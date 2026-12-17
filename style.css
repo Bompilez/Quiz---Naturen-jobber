@@ -315,8 +315,8 @@ html.quiz--auto-height:has(.quiz-start:not([hidden])) {
     background: #ffe5d3;
 }
 
-.quiz-card[data-illustration-tone="pink"] .quiz-card-front {
-    background: #ffe3f1;
+.quiz-card[data-illustration-tone="asphalt"] .quiz-card-front {
+    background: #ffdf5f;
 }
 
 .quiz-card-front img,
@@ -331,6 +331,11 @@ html.quiz--auto-height:has(.quiz-start:not([hidden])) {
 
 .quiz-card-front img {
     object-fit: contain;
+}
+
+.quiz-card[data-illustration-fit="cover"] .quiz-card-front img {
+    object-fit: cover;
+    object-position: center bottom;
 }
 
 #illustration-animation {

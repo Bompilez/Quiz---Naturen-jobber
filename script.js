@@ -29,9 +29,10 @@ const questions = [
     },
     {
         title: "Et grøntområde dekkes av tett asfalt. Hva vil vanligvis skje med regnvannet?",
-        illustration: "./assets/asfalt.png",
-        animation: "./assets/animation/Asfalt.json",
-        illustrationTone: "pink",
+        illustration: "./assets/asfalt.png?v=asphalt-band",
+        animation: "./assets/animation/Asfalt.json?v=asphalt-band",
+        illustrationTone: "asphalt",
+        illustrationFit: "cover",
         alt: "En veivals kjører over en flate foran et grøntområde.",
         answers: [
             "Mer vann renner på overflaten og kan øke belastningen på avløpet",
@@ -121,7 +122,8 @@ function startQuiz() {
     showQuestion();
 }
 
-function prepareIllustrationAnimation(path) {
+function prepareIllustrationAnimation(question) {
+    const path = question?.animation;
     if (!path || reducedQuizMotion.matches || !window.lottie) return;
 
     const cachedAnimation = illustrationAnimations.get(path);
@@ -134,6 +136,9 @@ function prepareIllustrationAnimation(path) {
         path,
         loop: true,
         autoplay: false,
+        rendererSettings: {
+            preserveAspectRatio: question.illustrationFit === "cover" ? "xMidYMax slice" : "xMidYMid meet",
+        },
     });
     const animation = { container, player, ready: false };
     illustrationAnimations.set(path, animation);
@@ -150,7 +155,7 @@ function prepareIllustrationAnimation(path) {
 
 function syncIllustrationMotion() {
     const question = questions[questionIndex];
-    const animation = questionScreen.hidden ? undefined : prepareIllustrationAnimation(question.animation);
+    const animation = questionScreen.hidden ? undefined : prepareIllustrationAnimation(question);
     const visibleAnimation = animation?.ready ? animation : undefined;
 
     if (activeIllustrationAnimation !== visibleAnimation) {
@@ -180,12 +185,13 @@ function showQuestion() {
     illustration.alt = question.alt;
     illustrationAnimation.setAttribute("aria-label", question.alt);
     card.dataset.illustrationTone = question.illustrationTone ?? "green";
+    card.dataset.illustrationFit = question.illustrationFit ?? "contain";
 
     const upcomingQuestion = questions[questionIndex + 1];
     if (upcomingQuestion && upcomingQuestion.illustration !== question.illustration) {
         nextIllustration.src = upcomingQuestion.illustration;
     }
-    prepareIllustrationAnimation(upcomingQuestion?.animation);
+    prepareIllustrationAnimation(upcomingQuestion);
 
     answerTexts.forEach((text, index) => {
         text.textContent = question.answers[index];
