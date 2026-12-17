@@ -5,6 +5,7 @@ const questions = [
     {
         title: "Trær gir skygge på varme dager. Hvordan kan de også kjøle ned omgivelsene?",
         illustration: "./assets/tre-og-skygge.png",
+        animation: "./assets/animation/Trær skygge.json",
         illustrationTone: "peach",
         alt: "En person sitter i skyggen av et tre.",
         answers: [
